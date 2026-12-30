@@ -29,14 +29,6 @@ copy.addEventListener('click', async () => {
   timer = setTimeout(() => { toast.textContent = ''; }, 2300);
 });
 
-many('.more').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const list = document.getElementById(btn.getAttribute('aria-controls'));
-    list.hidden = !list.hidden;
-    btn.setAttribute('aria-expanded', String(!list.hidden));
-    updateNav();
-  });
-});
 const filters = many('[data-filter]');
 const entries = many('[data-type]');
 function applyFilter(key) {
@@ -55,7 +47,6 @@ function reveal(hash) {
   if (!target) return;
   if (target.hidden || target.closest('[hidden]')) applyFilter('all');
   if (target.matches('details')) target.open = true;
-  if (target.id === 'articles') target.querySelector('details').open = true;
 }
 many('a[href^="#"]').forEach(a => a.addEventListener('click', () => reveal(a.hash)));
 window.addEventListener('hashchange', () => reveal(location.hash));
@@ -67,7 +58,7 @@ function updateNav() {
   for (const link of nav) {
     if (one(link.hash).getBoundingClientRect().top <= one('header').offsetHeight + 38) active = link;
   }
-  if (nearEnd) active = nav[nav.length-1];
+  if (nearEnd && root.scrollHeight > window.innerHeight + 3) active = nav[nav.length-1];
   nav.forEach(link => {
     if (active === link) link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
@@ -106,7 +97,7 @@ function displayPhoto(position) {
   const img = photos[index];
   stage.alt = img.alt;
   stage.src = img.src;
-  viewer.classList.toggle('tall', img.height > img.width || Number(img.getAttribute('height')) > Number(img.getAttribute('width')));
+  viewer.classList.toggle('tall', img.closest('[data-collection]').classList.contains('mobile') || img.height > img.width || Number(img.getAttribute('height')) > Number(img.getAttribute('width')));
   one('#gallery-caption').textContent = img.alt;
   one('#position').textContent = (index + 1) + ' / ' + photos.length;
   one('#full-shot').href = img.src;
@@ -143,31 +134,3 @@ frame.addEventListener('touchend', event => {
   if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) displayPhoto(index + (dx < 0 ? 1 : -1));
 }, {passive:true});
 frame.addEventListener('touchcancel', () => { startTouch = null; });
-
-const bore = one('#diameter');
-const slot = one('#slot');
-function drawDimensions() {
-  const r = Number(bore.value), x = Number(slot.value);
-  // Two SVG units per mm. The slot endpoints are shared by both contours.
-  one('#demo-bore').setAttribute('r',r);
-  one('#demo-dia').setAttribute('d','M-'+r+' 0H'+r);
-  one('#demo-dia-label').textContent = 'Ø'+r;
-  one('#out-diameter').textContent = r+' mm';
-  bore.setAttribute('aria-valuetext',r+' mm');
-  const segment = 'M-'+x+' -70V-5H'+x+'V-70';
-  one('#outline').setAttribute('d','M-105 87V-70H-'+x+'V-5H'+x+'V-70H105V87Z');
-  one('#slot-line').setAttribute('d',segment);
-  one('#slot-ext').setAttribute('d','M-'+x+' -70V-100M'+x+' -70V-100');
-  one('#slot-dim').setAttribute('d','M-'+x+' -92H'+x);
-  one('#slot-label').textContent = x;
-  one('#out-slot').textContent = x+' mm';
-  slot.setAttribute('aria-valuetext',x+' mm');
-  many('#joint-set circle').forEach((point,i) => point.setAttribute('cx',i<2 ? -x : x));
-}
-[bore,slot].forEach(input => input.addEventListener('input',drawDimensions));
-one('#reset').addEventListener('click', () => {
-  bore.value=bore.defaultValue;
-  slot.value=slot.defaultValue;
-  drawDimensions();
-});
-drawDimensions();
