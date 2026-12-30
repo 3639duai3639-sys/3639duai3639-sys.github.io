@@ -96,6 +96,54 @@ many('dialog').forEach(d => {
   d.addEventListener('click', event => { if (event.target === d) d.close(); });
 });
 
+// Read captions and file URLs from the project gallery itself.
+const viewer = one('#viewer');
+const stage = one('#large-shot');
+let photos = [];
+let index = 0;
+function displayPhoto(position) {
+  index = (position + photos.length) % photos.length;
+  const img = photos[index];
+  stage.alt = img.alt;
+  stage.src = img.src;
+  viewer.classList.toggle('tall', img.height > img.width || Number(img.getAttribute('height')) > Number(img.getAttribute('width')));
+  one('#gallery-caption').textContent = img.alt;
+  one('#position').textContent = (index + 1) + ' / ' + photos.length;
+  one('#full-shot').href = img.src;
+  one('#viewer .pager').hidden = photos.length < 2;
+}
+many('[data-view]').forEach(button => {
+  button.addEventListener('click', () => {
+    const collection = one('[data-collection="' + button.dataset.view + '"]');
+    photos = Array.from(collection.querySelectorAll('img'));
+    one('#gallery-title').textContent = collection.dataset.title;
+    displayPhoto(Number(button.dataset.index || 0));
+    viewer.showModal();
+    viewer.scrollTop = 0;
+  });
+});
+one('#previous').addEventListener('click', () => displayPhoto(index - 1));
+one('#next').addEventListener('click', () => displayPhoto(index + 1));
+viewer.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    displayPhoto(index + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
+let startTouch = null;
+const frame = one('#viewer .stage');
+frame.addEventListener('touchstart', event => {
+  startTouch = event.touches.length === 1 ? event.touches[0] : null;
+}, {passive:true});
+frame.addEventListener('touchend', event => {
+  if (!startTouch || event.touches.length || !event.changedTouches.length) return;
+  const dx = event.changedTouches[0].clientX - startTouch.clientX;
+  const dy = event.changedTouches[0].clientY - startTouch.clientY;
+  startTouch = null;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(dy)) displayPhoto(index + (dx < 0 ? 1 : -1));
+}, {passive:true});
+frame.addEventListener('touchcancel', () => { startTouch = null; });
+
 const bore = one('#diameter');
 const slot = one('#slot');
 function drawDimensions() {
