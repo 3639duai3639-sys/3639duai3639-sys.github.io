@@ -3,37 +3,10 @@
 const root = document.documentElement;
 const one = s => document.querySelector(s);
 const many = s => [...document.querySelectorAll(s)];
-const en = () => root.lang === 'en';
-const language = one('#language');
 const copy = one('#copy');
 const toast = one('#copied');
 const nav = many('nav a');
-const loc = new URL(location.href);
 
-function setLanguage(locale) {
-  root.lang = locale === 'en' ? 'en' : 'zh-CN';
-  document.title = en() ? 'Yuxuan Duan | 段宇轩' : '段宇轩 | Yuxuan Duan';
-  language.setAttribute('aria-label', en() ? '切换到中文' : 'Switch to English');
-  copy.title = en() ? 'Copy email address' : '复制邮箱';
-  copy.setAttribute('aria-label', copy.title);
-  toast.textContent = '';
-}
-try { setLanguage(loc.searchParams.get('lang') || localStorage.getItem('language')); } catch { setLanguage(loc.searchParams.get('lang')); }
-
-language.addEventListener('click', () => {
-  const current = one('nav a[aria-current]');
-  const previous = current && one(current.hash);
-  const pinned = previous && previous.id !== 'about' && Math.abs(previous.getBoundingClientRect().top - one('header').offsetHeight) < 28;
-  setLanguage(en() ? 'zh-CN' : 'en');
-  try { localStorage.setItem('language', root.lang); } catch {}
-  const url = new URL(location.href);
-  if (url.searchParams.has('lang')) {
-    url.searchParams.set('lang', en() ? 'en' : 'zh');
-    history.replaceState(null, '', url);
-  }
-  if (pinned) previous.scrollIntoView({behavior:'instant'});
-  updateNav();
-});
 let timer;
 copy.addEventListener('click', async () => {
   const anchor = one('.mail a');
@@ -51,7 +24,7 @@ copy.addEventListener('click', async () => {
     try { ok = document.execCommand('copy'); } catch {}
     if (ok) selection.removeAllRanges();
   }
-  toast.textContent = ok ? (en() ? 'Email copied' : '邮箱已复制') : (en() ? 'Select and copy the address' : '请手动复制已选中的邮箱');
+  toast.textContent = ok ? 'Email copied' : 'Select and copy the address';
   clearTimeout(timer);
   timer = setTimeout(() => { toast.textContent = ''; }, 2300);
 });
